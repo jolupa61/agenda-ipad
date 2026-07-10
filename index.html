@@ -480,13 +480,32 @@
         }
 
         function exporterJSON() {
-            const packageGlobal = { evenements, notes: localStorage.getItem('notes_ipad') || '' };
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(packageGlobal, null, 2));
-            const dl = document.createElement('a');
-            dl.setAttribute("href", dataStr);
-            dl.setAttribute("download", "agenda_ipad_backup.json");
-            document.body.appendChild(dl); dl.click(); dl.remove();
-        }
+    // Récupération des données spécifiques à la version iPad
+    const packageGlobal = { evenements, notes: localStorage.getItem('notes_ipad') || '' };
+    const jsonString = JSON.stringify(packageGlobal, null, 2);
+
+    // Vérification de la prise en charge du partage natif (iPadOS / iOS)
+    if (navigator.canShare && navigator.share) {
+        // Création du fichier à la volée dans la mémoire de l'iPad
+        const blob = new Blob([jsonString], { type: 'application/json' });
+        const fichier = new File([blob], "agenda_ipad_backup.json", { type: 'application/json' });
+
+        navigator.share({
+            files: [fichier],
+            title: 'Sauvegarde de mon Agenda iPad',
+            text: 'Fichier contenant vos événements et notes volantes iPad.'
+        })
+        .then(() => console.log('Sauvegarde iPad effectuée'))
+        .catch((error) => console.log('Export annulé ou échoué :', error));
+    } else {
+        // Option de secours au cas où
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(jsonString);
+        const dl = document.createElement('a');
+        dl.setAttribute("href", dataStr);
+        dl.setAttribute("download", "agenda_ipad_backup.json");
+        document.body.appendChild(dl); dl.click(); dl.remove();
+    }
+}
         function importerJSON(input) {
             const file = input.files[0]; if (!file) return;
             const reader = new FileReader();
